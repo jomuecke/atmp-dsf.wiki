@@ -146,25 +146,4 @@ Add the required variables to the BPE deployment configuration of each participa
 
 <!-- END GENERATED -->
 
-## Task Inputs
 
-The start Task can provide process-instance-specific inputs.
-
-### timer-interval
-
-- CodeSystem: `http://ukhd.de/fhir/CodeSystem/atmp-data-transfer`
-- Code: `timer-interval`
-- Type: `string`
-- Required: No
-- Example: `PT15M`
-
-This input overrides `DE_UKHD_ATMP_TIMER_INTERVAL` for the started instance.
-
-## Full re-send
-
-There is no `force-bulk` Task input. Every fresh process instance starts without a watermark and with
-an empty seen-subject set, so its first cycle already performs a full un-watermarked send.
-
-To deliberately re-send everything, submit the stop Task, wait until the running instance has ended,
-then submit a new start Task. Re-sends are safe because the register upserts by stable
-`Observation.id`.

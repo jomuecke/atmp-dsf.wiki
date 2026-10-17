@@ -48,18 +48,6 @@ No remote DSF organization starts this process.
 
 ## 4. Start the Process
 
-Create a Task conforming to:
-
-```text
-http://ukhd.de/fhir/StructureDefinition/task-atmp-data-transfer-start
-```
-
-The Task must contain the BPMN message input:
-
-```text
-atmpDataTransferStart
-```
-
 Example start Task:
 
 ```xml
@@ -109,11 +97,6 @@ Example start Task:
 </Task>
 ```
 
-The repository also contains an example start Task:
-
-```text
-src/main/resources/fhir/Task/task-atmp-data-transfer-start.xml
-```
 
 Submit the Task to the local DSF FHIR endpoint.
 
@@ -143,17 +126,6 @@ If another ATMP process instance is already active, a duplicate start is rejecte
 
 ## 6. Stop the Process
 
-Create a Task conforming to:
-
-```text
-http://ukhd.de/fhir/StructureDefinition/task-atmp-data-transfer-stop
-```
-
-The Task must contain the BPMN message input:
-
-```text
-atmpDataTransferStop
-```
 
 Example stop Task:
 
@@ -194,11 +166,6 @@ Example stop Task:
 </Task>
 ```
 
-The repository also contains an example stop Task:
-
-```text
-src/main/resources/fhir/Task/task-atmp-data-transfer-stop.xml
-```
 
 Submit the stop Task to the local DSF FHIR endpoint.
 
