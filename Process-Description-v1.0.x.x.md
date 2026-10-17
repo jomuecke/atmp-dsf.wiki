@@ -78,7 +78,5 @@ The register's import API validates a shape that is stricter than FHIR R4 itself
 - `effectiveDateTime` and every `meta.lastUpdated` carry an explicit numeric UTC offset (e.g. `+02:00`); a bare `Z`/Zulu suffix is rewritten to an offset because the register rejects `Z`.
 - Each Observation must have a complete `valueQuantity` (value, unit, system, code) and a second-precision `effectiveDateTime`.
 
-An Observation that cannot satisfy this — for example a local store that does not populate `meta.source`, a date-only `effectiveDateTime`, or a coded/component-only value — is **not** sent silently. It is left out of the bundle and reported in the start Task audit output as a rejected Observation, naming its id and the reason. The rest of the subject's Observations are still sent.
-
 If a subject's pseudonym itself does not match the register's subject-reference pattern (`^Patient/[\w\d-]{0,30}$`), the whole subject fails and is retried, since every one of its Observations would be rejected.
 
