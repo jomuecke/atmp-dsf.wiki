@@ -146,19 +146,6 @@ Add the required variables to the BPE deployment configuration of each participa
 
 <!-- END GENERATED -->
 
-## Operational Notes
-
-- `DE_UKHD_ATMP_FHIR_SERVER_ID` is not the DSF FHIR endpoint. It must point to the FHIR store that contains the ATMP `ResearchStudy`, `ResearchSubject`, `Patient` and `Observation` resources.
-- Only Observations with `status = final` and a code from `DE_UKHD_ATMP_OBSERVATION_LOINC_CODES` are sent. There is no built-in LOINC list; a missing or blank value fails plugin startup.
-- `DE_UKHD_ATMP_TIMER_INTERVAL` can be overridden per instance by the `timer-interval` start Task input.
-- Do not put the API key into a start Task.
-- mTLS: setting any mTLS file while mTLS is disabled is a startup error. Hostname verification stays on.
-- mTLS credentials are validated at BPE startup. Unreadable files, a key not matching the certificate, a CA certificate as client leaf, or a certificate without TLS client usage (when extended key usage is present) stop the plugin from starting; DSF then terminates running ATMP instances on that site, so submit a new start Task after fixing the configuration (full first cycle).
-- An expired or not-yet-valid client certificate does not stop the plugin: an error is logged at startup and the register rejects it, so every cycle fails without advancing the watermark. A warning is logged when the certificate expires within 30 days.
-- After certificate renewal, restart the BPE. The transfer loop resumes from its persisted state and sends what changed during the outage.
-- TLS failures and HTTP 401/403 abort the current cycle without advancing the watermark; the next cycle retries. A forward proxy must allow HTTPS `CONNECT` to the register without TLS interception. Disabling mTLS does not restore access to an ingress that requires certificates.
-- A register request timeout is treated as an unreachable register: the cycle is aborted and retried on the next interval.
-
 ## Task Inputs
 
 The start Task can provide process-instance-specific inputs.

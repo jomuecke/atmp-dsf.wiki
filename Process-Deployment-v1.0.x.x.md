@@ -1,113 +1,30 @@
 # ATMP Process Deployment v1.0.x.x
 
-This page describes how to deploy the ATMP DSF process plugin into a DSF BPE.
+Deploying the ATMP data transfer process plugin to the DSF involves copying the process jar-file and configuring environment variables for the business process engine (BPE). For information of fixed issues and new features see [Release Notes v1.0.1.0](https://github.com/jomuecke/atmp-dsf/releases/tag/v1.0.1.0).
 
-The plugin is installed at each participating DIC. Each site runs its own process instance and sends data under its own register API key.
+## Prerequisites
 
-## Requirements
+- A DSF installation of version 2.1.0 or higher. An installation guide can be found [here](https://dsf.dev).
 
-- DSF BPE compatible with DSF process API v2.
-- Java runtime compatible with the plugin build target.
-- Network access from the BPE to the local clinical FHIR store.
-- Network access from the BPE to the ATMP register (integrate-ATMP) API.
-- A site-specific `MEDIC-API-KEY` stored as a secret file.
-- A configured FHIR client connection for the local clinical FHIR store.
+## Deployment
 
-## Build the Plugin
-
-Build the plugin jar with Maven:
+Add the `atmp-dsf-1.0.1.0.jar` to the DSF BPE folder `/opt/bpe/process`:
 
 ```sh
-mvn package
+wget https://github.com/jomuecke/atmp-dsf/releases/download/v1.0.1.0/atmp-dsf-1.0.1.0.jar
 ```
 
-The generated jar is written to `target/`.
-
-For the local MII test setup, the `copy-to-test-setup` profile copies the jar into the configured test setup locations:
+Make sure the process is readable by the bpe user or group, for example by executing:
 
 ```sh
-mvn package -Pcopy-to-test-setup
+sudo chmod 440 atmp-dsf-1.0.1.0.jar
+sudo chown root:bpe atmp-dsf-1.0.1.0.jar
 ```
 
-The current profile copies the plugin to the `dic1` and `dic2` BPE process directories in `../mii-processes-test-setup`.
+## Configuration
 
-## Install the Plugin
+The configuration of the ATMP process is described [here](Process-Configuration-v1.0.x.x).
 
-Copy the generated plugin jar into the process/plugin directory of the target DSF BPE.
+## Preparations & Starting the ATMP Process
 
-In the Docker-based test setup this is the site's BPE `process` directory.
-
-After copying the jar, restart or redeploy the DSF BPE so the process model and FHIR artifacts are loaded.
-
-## Deployed Process Artifacts
-
-The plugin registers the following artifacts:
-
-- Process model: `ukhdde_atmpDataTransfer`
-- Process URL: `http://ukhd.de/bpe/Process/atmpDataTransfer`
-- Start message: `atmpDataTransferStart`
-- Stop message: `atmpDataTransferStop`
-- ActivityDefinition: `http://ukhd.de/fhir/ActivityDefinition/atmp-data-transfer`
-- Start Task profile: `http://ukhd.de/fhir/StructureDefinition/task-atmp-data-transfer-start`
-- Stop Task profile: `http://ukhd.de/fhir/StructureDefinition/task-atmp-data-transfer-stop`
-- CodeSystem: `http://ukhd.de/fhir/CodeSystem/atmp-data-transfer`
-- ValueSet: `http://ukhd.de/fhir/ValueSet/atmp-data-transfer`
-
-## Docker Configuration
-
-Add the required ATMP environment variables to the BPE deployment configuration.
-
-Mount the register API key as a secret file and point `DE_UKHD_ATMP_API_KEY_FILE` to that file.
-
-Example:
-
-```yaml
-services:
-  dic-bpe:
-    environment:
-      DE_UKHD_ATMP_FHIR_SERVER_ID: dic-fhir-store
-      DE_UKHD_ATMP_API_URL: https://staging.app.integrate-atmp.de
-      DE_UKHD_ATMP_API_KEY_FILE: /run/secrets/atmp_medic_api_key
-      DE_UKHD_ATMP_OBSERVATION_LOINC_CODES: 718-7,26464-8
-      DE_UKHD_ATMP_STUDY_IDENTIFIER_VALUE: ATMP
-      DE_UKHD_ATMP_TIMER_INTERVAL: PT1H
-      DE_UKHD_ATMP_WATERMARK_BUFFER: PT1M
-    secrets:
-      - atmp_medic_api_key
-```
-
-The exact service name and secret declaration depend on the local DSF deployment.
-
-### Optional client certificate (mTLS)
-
-If the register ingress requires client certificates, mount the site's dedicated ATMP client identity and the register
-server CA as secrets and enable mTLS. The API key stays configured.
-
-```yaml
-services:
-  dic-bpe:
-    environment:
-      DE_UKHD_ATMP_API_MTLS_ENABLED: 'true'
-      DE_UKHD_ATMP_API_MTLS_CERTIFICATE_CHAIN_FILE: /run/secrets/atmp_register_client_certificate.pem
-      DE_UKHD_ATMP_API_MTLS_PRIVATE_KEY_FILE: /run/secrets/atmp_register_client_certificate_private_key.pem
-      DE_UKHD_ATMP_API_MTLS_PRIVATE_KEY_PASSWORD_FILE: /run/secrets/atmp_register_client_certificate_private_key.pem.password
-      DE_UKHD_ATMP_API_MTLS_TRUSTED_SERVER_CAS_FILE: /run/secrets/atmp_register_server_ca.pem
-    secrets:
-      - atmp_medic_api_key
-      - atmp_register_client_certificate.pem
-      - atmp_register_client_certificate_private_key.pem
-      - atmp_register_client_certificate_private_key.pem.password
-      - atmp_register_server_ca.pem
-```
-
-Omit the password file for an unencrypted key. Restart the BPE after replacing the certificate.
-
-## Local Clinical FHIR Store
-
-The ATMP plugin reads from the local clinical FHIR store, not from the DSF FHIR endpoint.
-
-The local clinical FHIR store must be configured as a FHIR client in the DSF BPE.
-
-The value of `DE_UKHD_ATMP_FHIR_SERVER_ID` must match the configured client id.
-
-The store can be HAPI or Blaze as long as it supports the required FHIR R4 searches.
+How to prepare the local clinical FHIR store and how to start the ATMP process at a DIC is described [here](Process-Preparation-and-Start-v1.0.x.x).
