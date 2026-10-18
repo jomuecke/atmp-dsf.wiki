@@ -28,6 +28,18 @@ sudo chmod 440 atmp-dsf-1.0.1.0.jar
 sudo chown root:bpe atmp-dsf-1.0.1.0.jar
 ```
 
+## Register access
+
+- Obtain a dedicated ATMP client certificate, its private key and the HTTPS endpoint's CA bundle from the register
+  operator. Use a separate identity from the DSF peer certificate.
+- Configure the final HTTPS import URL and the site's BHZ/API key. Redirects are rejected. DSF's outbound proxy
+  settings apply; a forward proxy must support HTTPS `CONNECT` without TLS interception.
+- Restart the BPE after replacing certificates. Existing transfer instances resume from their persisted state.
+- When upgrading from `1.0.0.0` to `1.0.1.0`, provide the required certificate files and remove
+  `DE_UKHD_ATMP_API_MTLS_ENABLED`.
+
+The register operator manages the ingress and its connection to the register backend.
+
 ## Configuration
 
 The configuration of the ATMP process is described [here](Process-Configuration-v1.0.x.x).

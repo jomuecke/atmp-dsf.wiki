@@ -1,50 +1,10 @@
 # ATMP Process Configuration v1.0.x.x
 
-The ATMP process is configured using BPE environment variables.
+Configure the following environment variables in the BPE of each participating site.
 
-Add the required variables to the BPE deployment configuration of each participating site.
-
-## Register authentication
-
-When a BHZ is configured, the key file contains only the raw secret. The plugin constructs and Base64-encodes the
-following JSON as the `MEDIC-API-KEY` value:
-
-```json
-{"bhz":"configured-bhz","apiKey":"value-from-secret-file"}
-```
-
-Outbound requests automatically use the DSF proxy configuration when it is enabled for the register endpoint.
-Redirects from the register endpoint are not followed; configure the final import URL.
-
-### Client certificate (mTLS)
-
-Every register request uses HTTPS with a site client certificate. The `MEDIC-API-KEY` header and its BHZ
-authorization are unchanged: the register ingress checks the certificate and the register checks
-the API key independently. A permitted certificate does not select or restrict the BHZ.
-
-- The register ingress terminates TLS and can read the request; protection of its onward connection to the register
-  application is the register operator's responsibility.
-- Use a dedicated ATMP client certificate per site, not the DSF peer certificate. Enrollment, renewal and revocation
-  are agreed with the register operator.
-- mTLS requires an `https` register URL. The configured server CA file replaces the JVM default trust for the
-  register connection; hostname verification stays on.
-- Credentials are loaded and validated at BPE startup: unreadable files, a key not matching the certificate, a CA
-  certificate as client leaf, or a certificate without TLS client usage (when extended key usage is present) stop the
-  plugin from starting. Missing certificate chain, private key or server CA files also stop startup. DSF then terminates
-  running ATMP instances on that site; after fixing the configuration, submit a new start Task (full first cycle).
-- An expired or not-yet-valid client certificate does not stop the plugin: it logs an error at startup and the
-  register rejects it, so every cycle fails without advancing the watermark. A warning is logged at startup when the
-  certificate expires within 30 days.
-- The password file is read as UTF-8; one terminal line ending is removed, every other character is part of the
-  password.
-- After certificate renewal, restart the BPE. The running transfer loop resumes from its persisted state and sends
-  what changed during an outage.
-- TLS failures, HTTP 401 and HTTP 403 abort the current cycle without advancing the watermark; the next cycle retries.
-- A forward proxy must allow HTTPS `CONNECT` to the register without TLS interception.
-
-Migration: 1.0.0.0 ran without client certificates; from 1.0.1.0 a client certificate is required and
-`DE_UKHD_ATMP_API_MTLS_ENABLED` must be removed. Startup rejects any value of the removed switch. Keep the other
-mTLS property and environment variable names unchanged.
+The register connection requires HTTPS, a dedicated site client certificate and the `MEDIC-API-KEY` header.
+Configure the certificate chain, private key and server CA bundle using the variables below.
+See [Deployment](Process-Deployment-v1.0.x.x#register-access) for register access and upgrading.
 
 ## Environment Variables
 

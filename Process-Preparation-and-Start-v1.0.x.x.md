@@ -8,10 +8,7 @@ The DSF FHIR server receives the start and stop Tasks. The local clinical FHIR s
 
 ## 1. Prepare the ATMP Register
 
-Before the first start, obtain a dedicated site ATMP client certificate permitted by the register ingress, its
-private key and chain, and the register server CA bundle. Configure these files and an HTTPS register URL as
-specified in [Process Configuration](Process-Configuration-v1.0.x.x). The certificate is required in addition
-to the existing API key and BHZ identity; use a separate identity from the DSF peer certificate.
+Before the first start, arrange [register access](Process-Deployment-v1.0.x.x#register-access) with the register operator.
 
 Before starting the process, the register must know the ATMP pseudonym patients used by the site.
 
@@ -194,6 +191,11 @@ there is no `force-bulk` Task input because a fresh instance is already un-water
 Check the DSF BPE logs for transfer progress and error messages.
 
 Subject-level failures are appended to the start Task output.
+
+TLS and authentication failures abort the current cycle; the watermark is kept and the next cycle retries.
+An expired client certificate fails cycles rather than plugin startup; renew it and restart the BPE.
+Other missing or invalid credentials prevent plugin startup and terminate running ATMP instances.
+After fixing those startup errors, submit a new start Task.
 
 Common problems:
 
