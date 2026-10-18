@@ -4,6 +4,48 @@ The ATMP process is configured using BPE environment variables.
 
 Add the required variables to the BPE deployment configuration of each participating site.
 
+## Register authentication
+
+When a BHZ is configured, the key file contains only the raw secret. The plugin constructs and Base64-encodes the
+following JSON as the `MEDIC-API-KEY` value:
+
+```json
+{"bhz":"configured-bhz","apiKey":"value-from-secret-file"}
+```
+
+Outbound requests automatically use the DSF proxy configuration when it is enabled for the register endpoint.
+Redirects from the register endpoint are not followed; configure the final import URL.
+
+### Client certificate (mTLS)
+
+Every register request uses HTTPS with a site client certificate. The `MEDIC-API-KEY` header and its BHZ
+authorization are unchanged: the register ingress checks the certificate and the register checks
+the API key independently. A permitted certificate does not select or restrict the BHZ.
+
+- The register ingress terminates TLS and can read the request; protection of its onward connection to the register
+  application is the register operator's responsibility.
+- Use a dedicated ATMP client certificate per site, not the DSF peer certificate. Enrollment, renewal and revocation
+  are agreed with the register operator.
+- mTLS requires an `https` register URL. The configured server CA file replaces the JVM default trust for the
+  register connection; hostname verification stays on.
+- Credentials are loaded and validated at BPE startup: unreadable files, a key not matching the certificate, a CA
+  certificate as client leaf, or a certificate without TLS client usage (when extended key usage is present) stop the
+  plugin from starting. Missing certificate chain, private key or server CA files also stop startup. DSF then terminates
+  running ATMP instances on that site; after fixing the configuration, submit a new start Task (full first cycle).
+- An expired or not-yet-valid client certificate does not stop the plugin: it logs an error at startup and the
+  register rejects it, so every cycle fails without advancing the watermark. A warning is logged at startup when the
+  certificate expires within 30 days.
+- The password file is read as UTF-8; one terminal line ending is removed, every other character is part of the
+  password.
+- After certificate renewal, restart the BPE. The running transfer loop resumes from its persisted state and sends
+  what changed during an outage.
+- TLS failures, HTTP 401 and HTTP 403 abort the current cycle without advancing the watermark; the next cycle retries.
+- A forward proxy must allow HTTPS `CONNECT` to the register without TLS interception.
+
+Migration: 1.0.0.0 ran without client certificates; from 1.0.1.0 a client certificate is required and
+`DE_UKHD_ATMP_API_MTLS_ENABLED` must be removed. Startup rejects any value of the removed switch. Keep the other
+mTLS property and environment variable names unchanged.
+
 ## Environment Variables
 
 <!-- BEGIN GENERATED: copied from target/ConfigDoc_de.ukhd.process.atmp.spring.config.md (mvn package).
@@ -37,27 +79,17 @@ Add the required variables to the BPE deployment configuration of each participa
 
 ### DE_UKHD_ATMP_API_MTLS_CERTIFICATE_CHAIN_FILE
 - **Property:** de.ukhd.atmp.api.mtls.certificate.chain.file
-- **Required:** No
+- **Required:** Yes
 - **Processes:** ukhdde_atmpDataTransfer
-- **Description:** PEM file with the ATMP client certificate followed by its intermediate CA certificates; required if mTLS is enabled, must not be set otherwise
+- **Description:** PEM file with the site's ATMP client certificate followed by its intermediate CA certificates
 - **Example:** `/run/secrets/atmp_register_client_certificate.pem`
-
-
-### DE_UKHD_ATMP_API_MTLS_ENABLED
-- **Property:** de.ukhd.atmp.api.mtls.enabled
-- **Required:** No
-- **Processes:** ukhdde_atmpDataTransfer
-- **Description:** Enables mutual TLS (client certificate) for the register connection in addition to the MEDIC-API-KEY header; requires an https register URL and the mTLS certificate chain, private key and trusted server CA files
-- **Recommendation:** Use a dedicated ATMP client certificate per site, not the DSF peer certificate
-- **Example:** `true`
-- **Default:** `false`
 
 
 ### DE_UKHD_ATMP_API_MTLS_PRIVATE_KEY_FILE
 - **Property:** de.ukhd.atmp.api.mtls.private.key.file
-- **Required:** No
+- **Required:** Yes
 - **Processes:** ukhdde_atmpDataTransfer
-- **Description:** PEM file with the private key of the ATMP client certificate; required if mTLS is enabled, must not be set otherwise
+- **Description:** PEM file with the private key of the ATMP client certificate
 - **Example:** `/run/secrets/atmp_register_client_certificate_private_key.pem`
 
 
@@ -71,9 +103,9 @@ Add the required variables to the BPE deployment configuration of each participa
 
 ### DE_UKHD_ATMP_API_MTLS_TRUSTED_SERVER_CAS_FILE
 - **Property:** de.ukhd.atmp.api.mtls.trusted.server.cas.file
-- **Required:** No
+- **Required:** Yes
 - **Processes:** ukhdde_atmpDataTransfer
-- **Description:** PEM file with the CA certificates trusted to issue the register server certificate; replaces the JVM default trust for the register connection; required if mTLS is enabled, must not be set otherwise
+- **Description:** PEM file with the CA certificates trusted to issue the register server certificate; replaces the JVM default trust for the register connection
 - **Example:** `/run/secrets/atmp_register_server_ca.pem`
 
 
@@ -90,7 +122,7 @@ Add the required variables to the BPE deployment configuration of each participa
 - **Property:** de.ukhd.atmp.api.url
 - **Required:** Yes
 - **Processes:** ukhdde_atmpDataTransfer
-- **Description:** Complete URL of the MEDIC / integrate-ATMP endpoint that accepts collection Bundles; the process posts to this exact URL without appending a path
+- **Description:** Complete URL of the MEDIC / integrate-ATMP endpoint that accepts collection Bundles; the process posts to this exact URL without appending a path; must be https
 - **Example:** `https://medic-staging.dkfz.de/medic-import`
 
 
@@ -115,7 +147,7 @@ Add the required variables to the BPE deployment configuration of each participa
 - **Required:** No
 - **Processes:** ukhdde_atmpDataTransfer
 - **Description:** Identifier system of the ATMP ResearchStudy in the local FHIR store, leave empty to match by identifier value only
-- **Example:** ``
+- **Example:** `https://ukhd.de/fhir/sid/research-study`
 
 
 ### DE_UKHD_ATMP_STUDY_IDENTIFIER_VALUE
@@ -123,7 +155,7 @@ Add the required variables to the BPE deployment configuration of each participa
 - **Required:** No
 - **Processes:** ukhdde_atmpDataTransfer
 - **Description:** Identifier value of the ATMP ResearchStudy in the local FHIR store
-- **Example:** ``
+- **Example:** `ATMP`
 - **Default:** `ATMP`
 
 
@@ -145,5 +177,3 @@ Add the required variables to the BPE deployment configuration of each participa
 - **Default:** `PT1M`
 
 <!-- END GENERATED -->
-
-

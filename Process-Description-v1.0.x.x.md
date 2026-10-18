@@ -18,6 +18,9 @@ Patient                         query Observations
 Observation                     pseudonymize and minimize
 ```
 
+The register endpoint must implement the [request and acknowledgement contract](https://github.com/jomuecke/atmp-dsf/blob/v1.0.1.0/medic-import.yaml).
+The configured endpoint URL is used exactly as supplied; the plugin does not append a path.
+
 The register endpoint is an external REST API. This process is not a DSF-to-DSF transfer.
 
 There is no DMS, no receive-side DSF process, no DSF message exchange with the register, no public/private key exchange, and no encrypted bundle retrieval by a remote DSF endpoint.
@@ -45,7 +48,7 @@ Each cycle performs the following steps:
 - Preserve the source `Observation.id`.
 - Preserve the local `Observation.identifier`.
 - Remove fields that are not part of the agreed outgoing data shape.
-- Send the bundle to the register with the `MEDIC-API-KEY` header.
+- Send the bundle over HTTPS with a dedicated site client certificate and the `MEDIC-API-KEY` header.
 
 The first time a subject is seen by a running process instance, the process sends all matching Observations for that subject.
 

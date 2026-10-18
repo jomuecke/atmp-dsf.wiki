@@ -4,7 +4,7 @@ Deploying the ATMP data transfer process plugin to the DSF involves copying the 
 
 ## Prerequisites
 
-- A DSF installation of version 2.1.0 or higher. An installation guide can be found [here](https://dsf.dev).
+- A DSF installation of version 2.1.0 or higher (process API 2.1.0), Java 25 and FHIR R4 / 4.0.1. An installation guide can be found [here](https://dsf.dev).
 
 ## Deployment
 
@@ -12,6 +12,13 @@ Add the `atmp-dsf-1.0.1.0.jar` to the DSF BPE folder `/opt/bpe/process`:
 
 ```sh
 wget https://github.com/jomuecke/atmp-dsf/releases/download/v1.0.1.0/atmp-dsf-1.0.1.0.jar
+```
+
+Download `SHA256SUMS` from the same release and verify the JAR before copying it into the BPE:
+
+```sh
+wget https://github.com/jomuecke/atmp-dsf/releases/download/v1.0.1.0/SHA256SUMS
+sha256sum --check SHA256SUMS
 ```
 
 Make sure the process is readable by the bpe user or group, for example by executing:
@@ -28,3 +35,14 @@ The configuration of the ATMP process is described [here](Process-Configuration-
 ## Preparations & Starting the ATMP Process
 
 How to prepare the local clinical FHIR store and how to start the ATMP process at a DIC is described [here](Process-Preparation-and-Start-v1.0.x.x).
+
+## Building from source
+
+The build requires Maven, Java 25, and read access to the MII GitHub Packages repository declared in `pom.xml`.
+
+```shell
+mvn --batch-mode --fail-at-end clean verify
+```
+
+The `verify` lifecycle runs the test suite, formatting and import checks, PMD, and SpotBugs. The resulting plugin is
+written to `target/atmp-dsf-<version>.jar`.

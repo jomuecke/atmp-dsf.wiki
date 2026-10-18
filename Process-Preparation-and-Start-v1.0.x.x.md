@@ -8,6 +8,11 @@ The DSF FHIR server receives the start and stop Tasks. The local clinical FHIR s
 
 ## 1. Prepare the ATMP Register
 
+Before the first start, obtain a dedicated site ATMP client certificate permitted by the register ingress, its
+private key and chain, and the register server CA bundle. Configure these files and an HTTPS register URL as
+specified in [Process Configuration](Process-Configuration-v1.0.x.x). The certificate is required in addition
+to the existing API key and BHZ identity; use a separate identity from the DSF peer certificate.
+
 Before starting the process, the register must know the ATMP pseudonym patients used by the site.
 
 For every outgoing Observation, the plugin writes:
@@ -98,7 +103,7 @@ Example start Task:
 ```
 
 
-Submit the Task to the local DSF FHIR endpoint.
+Save the start example as `task-atmp-data-transfer-start.xml`, replace the site identifier, and submit it to the local DSF FHIR endpoint using an authorized DSF client.
 
 Example:
 
@@ -167,7 +172,7 @@ Example stop Task:
 ```
 
 
-Submit the stop Task to the local DSF FHIR endpoint.
+Save the stop example as `task-atmp-data-transfer-stop.xml`, replace the site identifier, and submit it to the local DSF FHIR endpoint using an authorized DSF client.
 
 Example:
 
@@ -192,7 +197,8 @@ Subject-level failures are appended to the start Task output.
 
 Common problems:
 
-- Register API URL is not reachable from the BPE container.
+- Register API URL is not reachable from the BPE container or does not use HTTPS.
+- ATMP client certificate, private key or register server CA bundle is missing, untrusted or mismatched.
 - `MEDIC-API-KEY` file is missing, empty or wrong.
 - The register does not know the ATMP pseudonym Patient.
 - The local FHIR store client id is wrong.
