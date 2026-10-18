@@ -83,7 +83,7 @@ See [Deployment](Process-Deployment-v1.0.x.x#register-access) for register acces
 - **Required:** Yes
 - **Processes:** ukhdde_atmpDataTransfer
 - **Description:** Complete URL of the MEDIC / integrate-ATMP endpoint that accepts collection Bundles; the process posts to this exact URL without appending a path; must be https
-- **Example:** `https://medic-staging.dkfz.de/medic-import`
+- **Example:** `https://medic-staging.de/medic-import`
 
 
 ### DE_UKHD_ATMP_FHIR_SERVER_ID
